@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}登录系统{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <div class="brand">Login System</div>
+        <nav class="nav">
+          {% if current_user.is_authenticated %}
+            <a class="link" href="{{ url_for('dashboard') }}">仪表盘</a>
+            <form method="post" action="{{ url_for('logout') }}" class="inline">
+              {{ csrf_token() }}
+              <button class="btn btn-secondary" type="submit">退出</button>
+            </form>
+          {% else %}
+            <a class="link" href="{{ url_for('login') }}">登录</a>
+            <a class="link" href="{{ url_for('register') }}">注册</a>
+          {% endif %}
+        </nav>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <section class="flash">
+            {% for category, message in messages %}
+              <div class="flash-item flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <section class="card">
+        {% block content %}{% endblock %}
+      </section>
+      <footer class="footer">SQLite + bcrypt + Flask-Login</footer>
+    </main>
+  </body>
+</html>

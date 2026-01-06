@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}仪表盘{% endblock %}
+
+{% block content %}
+  <h1>仪表盘</h1>
+  <p>你好，<strong>{{ current_user.username }}</strong>。这是一个受保护页面，只有登录后才能访问。</p>
+  <ul class="list">
+    <li>Session 登录（Flask-Login）</li>
+    <li>密码哈希（bcrypt）</li>
+    <li>表单 CSRF 防护（Flask-WTF）</li>
+    <li>用户数据存储（SQLite, instance/app.db）</li>
+  </ul>
+{% endblock %}
