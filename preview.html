@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>登录系统 - 预览</title>
+    <link rel="stylesheet" href="static/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <div class="brand">Login System</div>
+        <nav class="nav">
+          <a class="link" href="#login">登录</a>
+          <a class="link" href="#register">注册</a>
+          <a class="link" href="#dashboard">仪表盘</a>
+        </nav>
+      </header>
+
+      <section class="flash">
+        <div class="flash-item flash-success">注册成功，请登录。</div>
+        <div class="flash-item flash-error">用户名或密码错误。</div>
+      </section>
+
+      <section class="card" id="login">
+        <h1>登录（静态预览）</h1>
+        <form class="form" onsubmit="return false;">
+          <label class="label">
+            <span>用户名</span>
+            <input class="input" placeholder="your_name" />
+          </label>
+          <label class="label">
+            <span>密码</span>
+            <input class="input" type="password" placeholder="••••••••" />
+          </label>
+          <button class="btn" type="submit">登录</button>
+          <p class="muted">没有账号？去下方看看注册页预览。</p>
+        </form>
+      </section>
+
+      <div style="height: 14px"></div>
+
+      <section class="card" id="register">
+        <h1>注册（静态预览）</h1>
+        <form class="form" onsubmit="return false;">
+          <label class="label">
+            <span>用户名</span>
+            <input class="input" placeholder="3-32 位，字母/数字/下划线" />
+            <div class="error">用户名已存在</div>
+          </label>
+          <label class="label">
+            <span>密码</span>
+            <input class="input" type="password" placeholder="至少 8 位" />
+          </label>
+          <button class="btn" type="submit">创建账号</button>
+          <p class="muted">已有账号？回到上方登录预览。</p>
+        </form>
+      </section>
+
+      <div style="height: 14px"></div>
+
+      <section class="card" id="dashboard">
+        <h1>仪表盘（静态预览）</h1>
+        <p>你好，<strong>demo_user</strong>。这是一个受保护页面，只有登录后才能访问。</p>
+        <ul class="list">
+          <li>Session 登录（Flask-Login）</li>
+          <li>密码哈希（bcrypt）</li>
+          <li>表单 CSRF 防护（Flask-WTF）</li>
+          <li>用户数据存储（SQLite）</li>
+        </ul>
+        <div style="height: 10px"></div>
+        <button class="btn btn-secondary" type="button">退出（示意）</button>
+      </section>
+
+      <footer class="footer">这是静态预览文件，不包含真实登录逻辑。</footer>
+    </main>
+  </body>
+</html>
