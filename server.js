@@ -139,6 +139,146 @@ app.get('/api/status', (req, res) => {
   });
 });
 
+// 检测项目启动方式的API
+app.post('/api/detect-startup', (req, res) => {
+  const { projectPath } = req.body;
+
+  if (!projectPath) {
+    return res.status(400).json({
+      success: false,
+      message: '项目路径不能为空'
+    });
+  }
+
+  const fs = require('fs');
+  const packageJsonPath = path.join(projectPath, 'package.json');
+
+  // 检查项目路径是否存在
+  if (!fs.existsSync(projectPath)) {
+    return res.status(400).json({
+      success: false,
+      message: '项目路径不存在'
+    });
+  }
+
+  // 检查package.json是否存在
+  if (!fs.existsSync(packageJsonPath)) {
+    return res.json({
+      success: true,
+      hasPackageJson: false,
+      message: '未找到 package.json 文件，可能不是一个 Node.js 项目',
+      suggestions: [
+        { command: 'npx http-server', description: '简单HTTP静态服务器' },
+        { command: 'python -m http.server 8000', description: 'Python静态服务器' }
+      ]
+    });
+  }
+
+  try {
+    // 读取并解析package.json
+    const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf-8'));
+    const scripts = packageJson.scripts || {};
+    const dependencies = { ...packageJson.dependencies, ...packageJson.devDependencies };
+
+    // 分析启动命令
+    const suggestions = [];
+    const detectedInfo = {
+      framework: null,
+      packageManager: null
+    };
+
+    // 检测包管理器（检查lock文件）
+    if (fs.existsSync(path.join(projectPath, 'pnpm-lock.yaml'))) {
+      detectedInfo.packageManager = 'pnpm';
+    } else if (fs.existsSync(path.join(projectPath, 'yarn.lock'))) {
+      detectedInfo.packageManager = 'yarn';
+    } else {
+      detectedInfo.packageManager = 'npm';
+    }
+
+    // 检测框架
+    if (dependencies['vite']) {
+      detectedInfo.framework = 'Vite';
+    } else if (dependencies['react-scripts']) {
+      detectedInfo.framework = 'Create React App';
+    } else if (dependencies['@vue/cli-service']) {
+      detectedInfo.framework = 'Vue CLI';
+    } else if (dependencies['next']) {
+      detectedInfo.framework = 'Next.js';
+    } else if (dependencies['nuxt']) {
+      detectedInfo.framework = 'Nuxt.js';
+    } else if (dependencies['@angular/cli']) {
+      detectedInfo.framework = 'Angular';
+    } else if (dependencies['vue']) {
+      detectedInfo.framework = 'Vue';
+    } else if (dependencies['react']) {
+      detectedInfo.framework = 'React';
+    }
+
+    // 根据scripts字段推荐命令
+    const commonStartScripts = ['dev', 'start', 'serve'];
+
+    for (const scriptName of commonStartScripts) {
+      if (scripts[scriptName]) {
+        const pm = detectedInfo.packageManager;
+        const command = pm === 'npm' ? `npm run ${scriptName}` : `${pm} ${scriptName}`;
+        suggestions.push({
+          command: command,
+          description: `${scriptName} 脚本: ${scripts[scriptName]}`,
+          isRecommended: scriptName === 'dev' || scriptName === 'start'
+        });
+      }
+    }
+
+    // 如果没找到常用脚本，列出所有脚本
+    if (suggestions.length === 0 && Object.keys(scripts).length > 0) {
+      Object.keys(scripts).forEach(scriptName => {
+        const pm = detectedInfo.packageManager;
+        const command = pm === 'npm' ? `npm run ${scriptName}` : `${pm} ${scriptName}`;
+        suggestions.push({
+          command: command,
+          description: `${scriptName} 脚本: ${scripts[scriptName]}`,
+          isRecommended: false
+        });
+      });
+    }
+
+    // 如果完全没有scripts，根据框架提供默认建议
+    if (suggestions.length === 0) {
+      if (detectedInfo.framework === 'Vite') {
+        suggestions.push({
+          command: `${detectedInfo.packageManager} run dev`,
+          description: 'Vite 默认开发命令',
+          isRecommended: true
+        });
+      } else {
+        suggestions.push({
+          command: `${detectedInfo.packageManager} start`,
+          description: '通用启动命令',
+          isRecommended: true
+        });
+      }
+    }
+
+    res.json({
+      success: true,
+      hasPackageJson: true,
+      projectName: packageJson.name || '未命名项目',
+      version: packageJson.version || '未知版本',
+      detectedInfo: detectedInfo,
+      scripts: scripts,
+      suggestions: suggestions,
+      message: `检测完成！识别到 ${detectedInfo.framework || '未知'} 项目，推荐使用 ${detectedInfo.packageManager}`
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: `读取 package.json 失败: ${error.message}`
+    });
+  }
+});
+
 // 启动服务器
 app.listen(PORT, () => {
   console.log(`本地项目启动器运行在 http://localhost:${PORT}`);

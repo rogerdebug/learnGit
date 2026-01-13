@@ -279,6 +279,118 @@
       color: #667eea;
       font-weight: bold;
     }
+
+    .detection-results {
+      margin-top: 20px;
+      padding: 20px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      border: 2px solid #667eea;
+    }
+
+    .detection-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .detection-header h4 {
+      margin: 0;
+      color: #333;
+      font-size: 16px;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 24px;
+      color: #999;
+      cursor: pointer;
+      padding: 0;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+
+    .close-btn:hover {
+      background: #e0e0e0;
+      color: #333;
+    }
+
+    .detection-content {
+      font-size: 14px;
+    }
+
+    .project-info {
+      background: white;
+      padding: 15px;
+      border-radius: 6px;
+      margin-bottom: 15px;
+    }
+
+    .project-info p {
+      margin: 5px 0;
+      color: #666;
+    }
+
+    .project-info strong {
+      color: #333;
+    }
+
+    .suggestions-list {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0 0 0;
+    }
+
+    .suggestion-item {
+      background: white;
+      padding: 12px 15px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 2px solid transparent;
+    }
+
+    .suggestion-item:hover {
+      border-color: #667eea;
+      transform: translateX(5px);
+    }
+
+    .suggestion-item.recommended {
+      border-color: #667eea;
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+    }
+
+    .suggestion-item .command {
+      font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+      color: #667eea;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 5px;
+    }
+
+    .suggestion-item .description {
+      color: #666;
+      font-size: 13px;
+    }
+
+    .recommendation-badge {
+      display: inline-block;
+      background: #667eea;
+      color: white;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-left: 8px;
+    }
   </style>
 </head>
 <body>
@@ -310,11 +422,20 @@
       </div>
 
       <div class="button-group">
+        <button class="btn-primary" id="detect-btn">🔍 检测启动方式</button>
         <button class="btn-primary" id="start-btn">启动项目</button>
         <button class="btn-secondary" id="stop-btn">停止项目</button>
       </div>
 
       <div class="status-message" id="status-message"></div>
+
+      <div class="detection-results" id="detection-results" style="display: none;">
+        <div class="detection-header">
+          <h4>检测结果</h4>
+          <button class="close-btn" id="close-detection">×</button>
+        </div>
+        <div class="detection-content" id="detection-content"></div>
+      </div>
 
       <div class="examples">
         <h4>常用命令示例：</h4>
@@ -353,6 +474,7 @@
   <script>
     const projectPathInput = document.getElementById('project-path');
     const startCommandInput = document.getElementById('start-command');
+    const detectBtn = document.getElementById('detect-btn');
     const startBtn = document.getElementById('start-btn');
     const stopBtn = document.getElementById('stop-btn');
     const statusMessage = document.getElementById('status-message');
@@ -360,6 +482,9 @@
     const placeholder = document.getElementById('placeholder');
     const loading = document.getElementById('loading');
     const urlBar = document.getElementById('url-bar');
+    const detectionResults = document.getElementById('detection-results');
+    const detectionContent = document.getElementById('detection-content');
+    const closeDetectionBtn = document.getElementById('close-detection');
 
     let currentProjectPath = '';
     let currentServerUrl = '';
@@ -473,9 +598,121 @@
       }
     }
 
+    // 检测项目启动方式
+    async function detectStartup() {
+      const projectPath = projectPathInput.value.trim();
+
+      if (!projectPath) {
+        showStatus('请先填写项目路径', 'error');
+        return;
+      }
+
+      try {
+        detectBtn.disabled = true;
+        showStatus('正在检测项目启动方式...', 'info');
+
+        const response = await fetch('/api/detect-startup', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ projectPath })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          showStatus(data.message, 'success');
+          displayDetectionResults(data);
+        } else {
+          showStatus(`检测失败: ${data.message}`, 'error');
+        }
+      } catch (error) {
+        showStatus(`请求失败: ${error.message}`, 'error');
+      } finally {
+        detectBtn.disabled = false;
+      }
+    }
+
+    // 显示检测结果
+    function displayDetectionResults(data) {
+      let html = '';
+
+      if (data.hasPackageJson) {
+        html += `
+          <div class="project-info">
+            <p><strong>项目名称：</strong> ${data.projectName}</p>
+            <p><strong>版本：</strong> ${data.version}</p>
+            <p><strong>框架：</strong> ${data.detectedInfo.framework || '未知'}</p>
+            <p><strong>包管理器：</strong> ${data.detectedInfo.packageManager}</p>
+          </div>
+        `;
+
+        if (data.suggestions && data.suggestions.length > 0) {
+          html += `<h5 style="margin: 15px 0 10px 0; color: #333;">推荐的启动命令：</h5>`;
+          html += `<ul class="suggestions-list">`;
+
+          data.suggestions.forEach(suggestion => {
+            const recommendedClass = suggestion.isRecommended ? 'recommended' : '';
+            const recommendedBadge = suggestion.isRecommended ? '<span class="recommendation-badge">推荐</span>' : '';
+
+            html += `
+              <li class="suggestion-item ${recommendedClass}" data-command="${suggestion.command}">
+                <div class="command">${suggestion.command}${recommendedBadge}</div>
+                <div class="description">${suggestion.description}</div>
+              </li>
+            `;
+          });
+
+          html += `</ul>`;
+        }
+      } else {
+        html += `
+          <div class="project-info">
+            <p>${data.message}</p>
+          </div>
+        `;
+
+        if (data.suggestions && data.suggestions.length > 0) {
+          html += `<h5 style="margin: 15px 0 10px 0; color: #333;">建议的启动方式：</h5>`;
+          html += `<ul class="suggestions-list">`;
+
+          data.suggestions.forEach(suggestion => {
+            html += `
+              <li class="suggestion-item" data-command="${suggestion.command}">
+                <div class="command">${suggestion.command}</div>
+                <div class="description">${suggestion.description}</div>
+              </li>
+            `;
+          });
+
+          html += `</ul>`;
+        }
+      }
+
+      detectionContent.innerHTML = html;
+      detectionResults.style.display = 'block';
+
+      // 添加点击事件到建议项
+      document.querySelectorAll('.suggestion-item').forEach(item => {
+        item.addEventListener('click', () => {
+          const command = item.getAttribute('data-command');
+          startCommandInput.value = command;
+          detectionResults.style.display = 'none';
+          showStatus(`已选择命令: ${command}`, 'success');
+        });
+      });
+    }
+
     // 事件监听
+    detectBtn.addEventListener('click', detectStartup);
     startBtn.addEventListener('click', startProject);
     stopBtn.addEventListener('click', stopProject);
+
+    // 关闭检测结果
+    closeDetectionBtn.addEventListener('click', () => {
+      detectionResults.style.display = 'none';
+    });
 
     // 回车键启动
     startCommandInput.addEventListener('keypress', (e) => {
