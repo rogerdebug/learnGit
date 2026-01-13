@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>本地项目启动器</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      flex: 1;
+    }
+
+    .header {
+      text-align: center;
+      color: white;
+      padding: 20px 0;
+    }
+
+    .header h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .header p {
+      font-size: 1.1rem;
+      opacity: 0.9;
+    }
+
+    .control-panel {
+      background: white;
+      border-radius: 12px;
+      padding: 30px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: #333;
+      font-size: 14px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: all 0.3s;
+      font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    }
+
+    .form-group input:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 25px;
+    }
+
+    button {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      flex: 1;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-secondary {
+      background: #f5f5f5;
+      color: #666;
+    }
+
+    .btn-secondary:hover {
+      background: #e0e0e0;
+    }
+
+    .status-message {
+      margin-top: 15px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      display: none;
+    }
+
+    .status-message.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+
+    .status-message.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+
+    .status-message.info {
+      background: #d1ecf1;
+      color: #0c5460;
+      border: 1px solid #bee5eb;
+    }
+
+    .preview-container {
+      flex: 1;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 600px;
+    }
+
+    .preview-header {
+      background: #f8f9fa;
+      padding: 15px 20px;
+      border-bottom: 1px solid #e0e0e0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .preview-header .url-bar {
+      flex: 1;
+      background: white;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #e0e0e0;
+      font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+      font-size: 13px;
+      color: #666;
+    }
+
+    .preview-content {
+      flex: 1;
+      position: relative;
+      background: #f5f5f5;
+    }
+
+    #preview-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: white;
+    }
+
+    .placeholder {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      color: #999;
+    }
+
+    .placeholder svg {
+      width: 100px;
+      height: 100px;
+      margin-bottom: 20px;
+      opacity: 0.3;
+    }
+
+    .placeholder p {
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+
+    .placeholder small {
+      font-size: 14px;
+      color: #bbb;
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .loading.active {
+      display: block;
+    }
+
+    .spinner {
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #667eea;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 10px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .examples {
+      margin-top: 20px;
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      border-left: 4px solid #667eea;
+    }
+
+    .examples h4 {
+      margin-bottom: 10px;
+      color: #333;
+      font-size: 14px;
+    }
+
+    .examples ul {
+      list-style: none;
+      font-size: 13px;
+      color: #666;
+    }
+
+    .examples li {
+      padding: 5px 0;
+      font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    }
+
+    .examples li::before {
+      content: "→ ";
+      color: #667eea;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🚀 本地项目启动器</h1>
+      <p>在浏览器中启动和预览你的本地前端项目</p>
+    </div>
+
+    <div class="control-panel">
+      <div class="form-group">
+        <label for="project-path">项目路径</label>
+        <input
+          type="text"
+          id="project-path"
+          placeholder="例如: /home/user/my-project 或 C:\Users\user\my-project"
+          value=""
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="start-command">启动命令</label>
+        <input
+          type="text"
+          id="start-command"
+          placeholder="例如: npm run dev 或 yarn dev"
+          value="npm run dev"
+        >
+      </div>
+
+      <div class="button-group">
+        <button class="btn-primary" id="start-btn">启动项目</button>
+        <button class="btn-secondary" id="stop-btn">停止项目</button>
+      </div>
+
+      <div class="status-message" id="status-message"></div>
+
+      <div class="examples">
+        <h4>常用命令示例：</h4>
+        <ul>
+          <li>npm run dev (Vite, Vue CLI, Create React App)</li>
+          <li>npm start (通用启动命令)</li>
+          <li>yarn dev (使用 Yarn 的项目)</li>
+          <li>pnpm dev (使用 pnpm 的项目)</li>
+          <li>npx http-server (简单静态服务器)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="preview-container">
+      <div class="preview-header">
+        <span>🌐</span>
+        <div class="url-bar" id="url-bar">等待项目启动...</div>
+      </div>
+      <div class="preview-content">
+        <div class="placeholder" id="placeholder">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+          <p>项目预览区域</p>
+          <small>启动项目后，页面将在这里显示</small>
+        </div>
+        <div class="loading" id="loading">
+          <div class="spinner"></div>
+          <p>正在启动项目...</p>
+        </div>
+        <iframe id="preview-frame" style="display: none;"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const projectPathInput = document.getElementById('project-path');
+    const startCommandInput = document.getElementById('start-command');
+    const startBtn = document.getElementById('start-btn');
+    const stopBtn = document.getElementById('stop-btn');
+    const statusMessage = document.getElementById('status-message');
+    const previewFrame = document.getElementById('preview-frame');
+    const placeholder = document.getElementById('placeholder');
+    const loading = document.getElementById('loading');
+    const urlBar = document.getElementById('url-bar');
+
+    let currentProjectPath = '';
+    let currentServerUrl = '';
+
+    // 显示状态消息
+    function showStatus(message, type = 'info') {
+      statusMessage.textContent = message;
+      statusMessage.className = `status-message ${type}`;
+      statusMessage.style.display = 'block';
+
+      if (type !== 'error') {
+        setTimeout(() => {
+          statusMessage.style.display = 'none';
+        }, 5000);
+      }
+    }
+
+    // 启动项目
+    async function startProject() {
+      const projectPath = projectPathInput.value.trim();
+      const command = startCommandInput.value.trim();
+
+      if (!projectPath || !command) {
+        showStatus('请填写项目路径和启动命令', 'error');
+        return;
+      }
+
+      try {
+        startBtn.disabled = true;
+        placeholder.style.display = 'none';
+        loading.classList.add('active');
+        previewFrame.style.display = 'none';
+
+        showStatus('正在启动项目，请稍候...', 'info');
+
+        const response = await fetch('/api/start-project', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ projectPath, command })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          currentProjectPath = projectPath;
+          currentServerUrl = data.serverUrl;
+
+          showStatus(`项目启动成功！URL: ${data.serverUrl}`, 'success');
+
+          // 更新URL栏
+          urlBar.textContent = data.serverUrl;
+
+          // 加载iframe
+          setTimeout(() => {
+            loading.classList.remove('active');
+            previewFrame.style.display = 'block';
+            previewFrame.src = data.serverUrl;
+          }, 1000);
+
+          // 打印输出日志（可选）
+          if (data.output) {
+            console.log('项目启动输出:', data.output);
+          }
+        } else {
+          showStatus(`启动失败: ${data.message}`, 'error');
+          loading.classList.remove('active');
+          placeholder.style.display = 'block';
+        }
+      } catch (error) {
+        showStatus(`请求失败: ${error.message}`, 'error');
+        loading.classList.remove('active');
+        placeholder.style.display = 'block';
+      } finally {
+        startBtn.disabled = false;
+      }
+    }
+
+    // 停止项目
+    async function stopProject() {
+      if (!currentProjectPath) {
+        showStatus('没有正在运行的项目', 'error');
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/stop-project', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ projectPath: currentProjectPath })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          showStatus('项目已停止', 'success');
+          previewFrame.style.display = 'none';
+          previewFrame.src = '';
+          placeholder.style.display = 'block';
+          urlBar.textContent = '等待项目启动...';
+          currentProjectPath = '';
+          currentServerUrl = '';
+        } else {
+          showStatus(data.message, 'error');
+        }
+      } catch (error) {
+        showStatus(`请求失败: ${error.message}`, 'error');
+      }
+    }
+
+    // 事件监听
+    startBtn.addEventListener('click', startProject);
+    stopBtn.addEventListener('click', stopProject);
+
+    // 回车键启动
+    startCommandInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        startProject();
+      }
+    });
+
+    projectPathInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        startCommandInput.focus();
+      }
+    });
+
+    // 检查iframe加载状态
+    previewFrame.addEventListener('load', () => {
+      console.log('项目页面加载完成');
+    });
+
+    previewFrame.addEventListener('error', () => {
+      showStatus('页面加载失败，请检查项目是否正常启动', 'error');
+    });
+  </script>
+</body>
+</html>
